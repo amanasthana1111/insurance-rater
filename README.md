@@ -1,36 +1,31 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Rater / desk
 
-## Getting Started
+Insurance brokerage rating workspace built with Next.js and TypeScript.
 
-First, run the development server:
+## Run locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Included
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Four synthetic challenge fixtures with separate OD and TP outcomes.
+- Evidence-linked traces for policy facts, mappings, slabs, exceptions, and refusals.
+- Explicit `resolved`, `ambiguous`, and `unsupported` states.
+- Stand-alone TP handling where OD is `N/A`, never zero.
+- PDF upload intake with run history persisted in browser local storage.
+- Responsive operations-focused frontend.
 
-## Learn More
+## Architecture
 
-To learn more about Next.js, take a look at the following resources:
+The page uses a typed deterministic fixture model as the rating boundary. UI state selects an analysis, renders rates and traces, and persists completed runs under `rater-history`. A production backend should replace the upload callback with object storage, PDF text/OCR extraction, and a pure grid resolver.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+LLM extraction should emit facts with page references and confidence. The resolver should accept only exact mapping and rate-card matches, apply exclusions first, and return `ambiguous` or `unsupported` when evidence is missing.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Known limitations
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+This starter does not yet parse arbitrary PDFs or XLSX/PDF rate cards. Uploaded documents intentionally withhold a rate rather than guessing. Production deployment should add durable object storage, a PDF/OCR pipeline, authenticated run records, and automated resolver tests against the supplied corpus.

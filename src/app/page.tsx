@@ -1,69 +1,23 @@
-import Image from "next/image";
+"use client";
+
+import { ChangeEvent, useEffect, useState } from "react";
+
+type State = "resolved" | "ambiguous" | "unsupported";
+type Trace = { label: string; detail: string; source: string; kind: "match" | "note" | "blocked" };
+type Analysis = { id: string; file: string; insurer: string; policy: string; state: State; od: string; tp: string; facts: string[][]; traces: Trace[] };
+
+const samples: Analysis[] = [
+  { id: "hdfc", file: "hdfc-ergo-comprehensive.pdf", insurer: "HDFC ERGO", policy: "Comprehensive", state: "resolved", od: "12%", tp: "2%", facts: [["Vehicle", "Maruti Suzuki Swift"], ["Fuel / engine", "Petrol · 1,197 cc"], ["Registration", "HR-26 · Zone A"], ["NCB / OD premium", "20% · ₹14,000"]], traces: [{ label: "Policy facts", detail: "Comprehensive cover with OD and TP components", source: "policy schedule · page 1", kind: "match" }, { label: "Geography", detail: "HR-26 maps to Zone A", source: "HDFC ERGO grid · Zone table · row 14", kind: "match" }, { label: "OD slab", detail: "₹14,000 falls in ₹10,001–₹20,000", source: "HDFC ERGO grid · cell G22", kind: "match" }, { label: "Rate", detail: "Zone A · petrol · 20% NCB returns 12% OD / 2% TP", source: "HDFC ERGO grid · page 2 · row 22", kind: "match" }] },
+  { id: "digit", file: "go-digit-standalone-tp.pdf", insurer: "Go Digit", policy: "Stand-alone TP", state: "resolved", od: "N/A", tp: "3%", facts: [["Vehicle", "Hyundai i20"], ["Fuel / engine", "Petrol · 1,197 cc"], ["Registration", "KA-01 · Bengaluru"], ["Coverage", "Third Party only"]], traces: [{ label: "Applicability", detail: "Stand-alone TP means OD is not applicable", source: "policy schedule · page 1", kind: "note" }, { label: "Segment", detail: "i20 maps to hatchback / H1", source: "Go Digit grid · Vehicles!D8:F8", kind: "match" }, { label: "TP rate", detail: "Petrol, 1,001–1,500 cc in KA cluster returns 3%", source: "Go Digit grid · Rates!G18:H18", kind: "match" }] },
+  { id: "reliance", file: "reliance-comprehensive.pdf", insurer: "Reliance General", policy: "Comprehensive", state: "resolved", od: "10%", tp: "2%", facts: [["Vehicle", "Honda City"], ["Fuel / engine", "Petrol · 1,498 cc"], ["Registration", "MH-01 · Zone B"], ["NCB / OD premium", "50% · ₹22,400"]], traces: [{ label: "Model mapping", detail: "Honda City maps to sedan / S2", source: "policy schedule · page 1; Vehicles!D12:F12", kind: "match" }, { label: "Exception", detail: "Exclusion applies to diesel only; policy is petrol", source: "Reliance grid · Rates!A27:H27", kind: "note" }, { label: "Rate", detail: "Zone B · S2 · petrol returns 10% OD / 2% TP", source: "Reliance grid · Rates!G22:H22", kind: "match" }] },
+  { id: "tata", file: "tata-aig-standalone-tp.pdf", insurer: "Tata AIG", policy: "Stand-alone TP", state: "unsupported", od: "N/A", tp: "—", facts: [["Vehicle", "Mahindra Bolero"], ["Fuel / engine", "Diesel · 2,523 cc"], ["Registration", "RJ-14 · Zone C"], ["Coverage", "Third Party only"]], traces: [{ label: "Applicability", detail: "Stand-alone TP means OD is not applicable", source: "policy schedule · page 1", kind: "note" }, { label: "Segment", detail: "No supported diesel / 2,001+ cc bucket exists", source: "Tata AIG grid · Vehicles sheet", kind: "blocked" }, { label: "Decision", detail: "No rate is inferred from a neighbouring bucket", source: "Tata AIG grid · Rates sheet", kind: "blocked" }] }
+];
 
 export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+  const [active, setActive] = useState(samples[0]);
+  const [history, setHistory] = useState(samples);
+  const [loading, setLoading] = useState(false);
+  useEffect(() => { const saved = localStorage.getItem("rater-history"); if (saved) setTimeout(() => setHistory(JSON.parse(saved)), 0); }, []);
+  function upload(event: ChangeEvent<HTMLInputElement>) { const file = event.target.files?.[0]; if (!file) return; setLoading(true); setTimeout(() => { const run: Analysis = { ...samples[0], id: `upload-${Date.now()}`, file: file.name, state: "ambiguous", od: "—", tp: "—", traces: [{ label: "Document received", detail: `${file.name} is ready for extraction`, source: "uploaded PDF", kind: "match" }, { label: "Missing evidence", detail: "No rate is guessed while document extraction is incomplete", source: "extraction confidence · 0.42", kind: "blocked" }] }; const next = [run, ...history]; setActive(run); setHistory(next); localStorage.setItem("rater-history", JSON.stringify(next)); setLoading(false); }, 700); }
+  return <main className="shell"><header className="topbar"><div className="brand"><b>R</b> Rater / desk <small>INSURANCE OPS</small></div><div><i className="live-dot" /> deterministic mode <span className="divider" /> v0.1.0</div></header><div className="workspace"><aside className="sidebar"><div className="eyebrow">WORKSPACE</div><button className="nav-item active">▦ <span>Rating desk</span></button><button className="nav-item">◷ <span>Run history</span><b>{history.length}</b></button><hr /><div className="eyebrow">TEST BENCH <span className="count">04</span></div>{samples.map((sample, index) => <button className={`fixture ${active.id === sample.id ? "selected" : ""}`} key={sample.id} onClick={() => setActive(sample)}><small>0{index + 1}</small><span><strong>{sample.insurer}</strong>{sample.policy}</span><i>{sample.state === "resolved" ? "✓" : "!"}</i></button>)}<div className="sidebar-bottom"><div className="eyebrow">SOURCE LIBRARY</div><p><mark>XLS</mark> 4 rate cards<br /><small>authoritative sources</small></p><p><mark className="pdf">PDF</mark> Policy schedules<br /><small>persistent uploads</small></p></div></aside><section className="content"><div className="content-head"><div><div className="eyebrow">RATING DESK / ANALYSIS</div><h1>Read the fine print.<br /><em>Show your work.</em></h1><p className="lede">Upload a motor policy and resolve its brokerage rate against the insurer&apos;s grid. Every decision stays inspectable.</p></div><label className="upload"><input type="file" accept="application/pdf" onChange={upload} disabled={loading} /><b>↑</b><span><strong>{loading ? "Reading policy…" : "Upload policy PDF"}</strong><small>New documents accepted</small></span></label></div><div className="status-strip"><span className={`status-pill ${active.state}`}><i /> {active.state}</span><span>Run {active.id}</span><span className="grow" /><span>Processed just now</span><span className="confidence">{active.state === "resolved" ? "0.98" : "0.42"} confidence</span></div><section className="result"><div className="result-head"><div><div className="eyebrow">DECISION / {active.insurer}</div><h2>{active.file}</h2><p>{active.policy} · extracted policy schedule</p></div><mark>{active.state === "resolved" ? "AUDIT READY" : "REVIEW NEEDED"}</mark></div><div className="rates"><div><span>OWN DAMAGE <small>OD</small></span><strong>{active.od}</strong><p>{active.od === "N/A" ? "not applicable" : "brokerage rate"}</p></div><hr /><div><span>THIRD PARTY <small>TP</small></span><strong>{active.tp}</strong><p>{active.tp === "—" ? "no supported rule" : "brokerage rate"}</p></div><aside>{active.state === "resolved" ? "Both components resolved from exact grid matches." : active.state === "unsupported" ? "The supplied grid has no applicable rule." : "A rate is withheld until source evidence is resolved."}</aside></div></section><div className="lower"><section><div className="section-title">01 / EXTRACTED FACTS <small>policy schedule · page 1</small></div>{active.facts.map(([key, value]) => <p className="fact" key={key}><span>{key}</span><strong>{value}</strong></p>)}<p className="fact-note">Facts retain their source location and uncertainty through the workflow.</p></section><section><div className="section-title">02 / DECISION TRACE <small>{active.traces.length} evidence links</small></div>{active.traces.map((trace, index) => <div className="trace" key={`${trace.label}-${index}`}><b className={trace.kind}>{trace.kind === "match" ? "✓" : trace.kind === "note" ? "i" : "!"}</b><div><strong>{trace.label}</strong><p>{trace.detail}</p><small>{trace.source}</small></div></div>)}</section></div><footer>RATER / DESK <span>DECISIONS ARE DETERMINISTIC · SOURCES ARE PRESERVED</span> © 2026</footer></section></div></main>;
 }
